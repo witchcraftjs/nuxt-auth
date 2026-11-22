@@ -51,7 +51,7 @@
 					:class="slotProps.class"
 				>
 					<WIcon :class="slotProps.iconClass">
-						<i-mdi-local/>
+						<i-mdi-local />
 					</WIcon>
 					<div class="">
 						Example Extra Slot Button
@@ -61,7 +61,7 @@
 					:class="slotProps.class"
 				>
 					<WIcon :class="slotProps.iconClass">
-						<i-mdi-local/>
+						<i-mdi-local />
 					</WIcon>
 					<div class="">
 						Small Button
@@ -78,8 +78,8 @@
 		</AuthLoginProviderButtons>
 		<WCheckbox
 			v-if="devBypassAuth"
-			label="Dev Bypass/Mock Auth"
 			v-model="devBypass"
+			label="Dev Bypass/Mock Auth"
 		/>
 		<AuthMockBypassRegistrationFields
 			v-if="showMockFields"

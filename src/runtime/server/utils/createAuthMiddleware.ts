@@ -1,10 +1,11 @@
 import type { Auth } from "better-auth"
 import { defineEventHandler } from "h3"
 
-import type { AuthSession } from "./createAuthSchema.js"
-
 import type { AuthUser } from "../../types.js"
 
+import type { AuthSession } from "./createAuthSchema.js"
+
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function createAuthMiddleware(auth: Auth<any>, logger: any) {
 	return defineEventHandler(async event => {
 		try {

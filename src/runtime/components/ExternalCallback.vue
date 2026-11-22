@@ -18,9 +18,9 @@
 			@submit.prevent="authorize(manualAccessToken)"
 		>
 			<WInputDeprecated
-				placeholder="Paste Code Here"
 				v-model="manualAccessToken"
-				@update:model-value="error=undefined"
+				placeholder="Paste Code Here"
+				@update:model-value="error = undefined"
 			/>
 			<div
 				v-if="error"
@@ -29,8 +29,8 @@
 				{{ error }}
 			</div>
 			<WButton
-				:disabled="!manualAccessToken || manualAccessToken.length === 0"
 				type="submit"
+				:disabled="!manualAccessToken || manualAccessToken.length === 0"
 			>
 				Submit
 			</WButton>

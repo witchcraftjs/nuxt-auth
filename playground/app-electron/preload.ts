@@ -2,9 +2,9 @@ import { createElectronAuthApi } from "@witchcraft/nuxt-auth/electron/preload"
 import { createElectronLoggerApi } from "@witchcraft/nuxt-logger/electron/preload"
 import { contextBridge, ipcRenderer } from "electron"
 
-import { createTestMultiUserApi } from "./createTestMultiUserApi.js"
-
 import type { PlaygroundWindow } from "../preload-types.js"
+
+import { createTestMultiUserApi } from "./createTestMultiUserApi.js"
 
 contextBridge.exposeInMainWorld("electron", {
 	api: {

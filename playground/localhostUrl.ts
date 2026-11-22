@@ -7,5 +7,6 @@ export const localhostCerts = process.env.LOCALHOST_KEY_PEM && process.env.LOCAL
 	: undefined
 
 /** The url the local server is reached on. https when the devenv shell exported the local certificate. */
-export const localhostUrl = (port = process.env.NUXT_PORT ?? defaultPort): string =>
-	`${localhostCerts ? "https" : "http"}://localhost:${port}`
+export function localhostUrl(port = process.env.NUXT_PORT ?? defaultPort): string {
+	return `${localhostCerts ? "https" : "http"}://localhost:${port}`
+}

@@ -1,7 +1,8 @@
-import { expect, type Locator, type Page, test } from "./fixtures.js"
-import { expireActiveSession, mockLogin } from "./utils.js"
-
 import { readAuthStorage, readStoredUser } from "../utils.js"
+import { expect, test } from "./fixtures.js"
+import type { Locator, Page } from "./fixtures.js"
+
+import { expireActiveSession, mockLogin } from "./utils.js"
 
 /** The result cell of the `/authed` table row whose first cell starts with `label`. */
 function authedTableResult(page: Page, label: string): Locator {

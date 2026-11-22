@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test"
 
-import { expect, test } from "./fixtures.js"
-
 import { mockLogin, randomUsername, registerThroughForm } from "../utils.js"
+
+import { expect, test } from "./fixtures.js"
 
 const getSession = (page: Page) => page.request.get("/api/auth/get-session").then(res => res.json())
 

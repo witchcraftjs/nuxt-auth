@@ -1,7 +1,5 @@
 import { ref } from "vue"
 
-import { useAuth } from "./useAuth.js"
-
 import {
 	navigateTo,
 	useRoute,
@@ -9,7 +7,9 @@ import {
 } from "#app"
 
 import type { AuthUserStored } from "../types.js"
+
 import { deserializeAuthLocalUser } from "../utils/deserializeAuthLocalUser.js"
+import { useAuth } from "./useAuth.js"
 
 export type ExternalCallbackOptions = {
 	/** Trades the token for a session, e.g. `window.authenticate` from the preload bridge. */
@@ -26,6 +26,7 @@ export type ExternalCallbackOptions = {
  * Reads the token from the deeplink route (fragment `#token=` or
  * `?access_token=`) or a manual paste box, then trades it for a session.
  */
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function useAuthExternalCallback(opts: ExternalCallbackOptions) {
 	const rc = useRuntimeConfig()
 	const route = useRoute()
@@ -47,7 +48,7 @@ export function useAuthExternalCallback(opts: ExternalCallbackOptions) {
 		void authorize(initialAccessToken, true)
 	}
 
-	async function authorize(accessToken?: string, isInitial = false) {
+	async function authorize(accessToken?: string, isInitial = false): Promise<void> {
 		if (!accessToken || accessToken.length === 0) {
 			if (!isInitial) {
 				error.value = "No code provided."
@@ -69,7 +70,7 @@ export function useAuthExternalCallback(opts: ExternalCallbackOptions) {
 		// getSession types the dates as Date, the JSON response carries ISO strings
 		const user = data?.user ? deserializeAuthLocalUser(data.user as unknown as AuthUserStored) : undefined
 		const routes = (rc.public as any).auth.authRoutes
-		const successPath = user && user.isRegistered === false ? routes.register : routes.postRegisteredLogin
+		const successPath = user && !user.isRegistered ? routes.register : routes.postRegisteredLogin
 		await navigateTo(opts.successPath ?? successPath)
 	}
 
@@ -80,7 +81,7 @@ export function useAuthExternalCallback(opts: ExternalCallbackOptions) {
 		})
 	}
 
-	async function cancel() {
+	async function cancel(): Promise<void> {
 		await navigateTo(opts.cancelPath ?? (rc.public as any).auth.authRoutes.login)
 	}
 

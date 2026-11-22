@@ -8,6 +8,7 @@ import { localOnlyUsersStorageKey, userStorageKey } from "../../types.js"
 import { deserializeAuthLocalUser } from "../../utils/deserializeAuthLocalUser.js"
 
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function localOnlyUsers({
 	storageKey = localOnlyUsersStorageKey,
 	userSchema
@@ -35,7 +36,6 @@ export function localOnlyUsers({
 			}
 		}
 		if (dropped.length) {
-			// eslint-disable-next-line no-console
 			console.warn(`[nuxt-auth] localOnlyUsers dropped stored users that do not match userSchema: ${dropped.join(", ")}`)
 		}
 		return users

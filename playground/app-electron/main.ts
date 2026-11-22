@@ -58,8 +58,7 @@ if (!isRegistered) {
 	logger.error({ ns: "main:deeplink", scheme: deeplinkScheme })
 }
 
-
-// eslint-disable-next-line prefer-const -- assigned after setupTestMultiUser, which needs it in a callback
+ 
 let electronAuth: ReturnType<typeof setupElectronAuthMain>["electronAuth"]
 
 const { readActiveUser, restoreLocalUserSession, scanAndListUsers, recordExternalUser } = setupTestMultiUser({

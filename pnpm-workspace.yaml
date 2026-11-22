@@ -15,12 +15,13 @@ allowBuilds:
 allowUnusedPatches: true
 
 catalog:
-  '@alanscodelog/eslint-config': ^6.3.1
+  '@alanscodelog/eslint-config': ^7.1.3
   '@alanscodelog/semantic-release-config': ^6.0.2
   '@alanscodelog/tsconfigs': ^6.3.0
   '@alanscodelog/utils': ^6.3.1
   '@commitlint/cli': ^20.1.0
   '@iconify/json': ^2.2.393
+  '@nuxt/eslint': 1.17.0
   '@nuxt/eslint-config': ^1.9.0
   '@nuxt/kit': ^4.1.3
   '@nuxt/module-builder': ^1.0.3

@@ -48,7 +48,7 @@
 		"dev:playground": "pnpm test:server",
 		"dev:prepare": "cross-env-shell DISABLE_POSTGRES_ENSURE_ENV=true 'pnpm nuxt-module-build build --stub && pnpm nuxt-module-build prepare && pnpm nuxi prepare playground'",
 		"lint": "pnpm lint:eslint && pnpm lint:types && pnpm lint:commits",
-		"lint:eslint": "eslint \"{src,playground/app,playground/app-electron,playground/test}/**/*.{ts,vue}\" \"*.{js,cjs,mjs,ts}\" \"playground/*.{js,cjs,mjs,ts}\"",
+		"lint:eslint": "eslint \"{src,playground}/**/*.{ts,vue}\" \"*.{js,cjs,mjs,ts}\" --max-warnings=0",
 		"lint:types": "vue-tsc --noEmit && cd playground && vue-tsc --noEmit -p .nuxt/tsconfig.app.json && vue-tsc --noEmit -p tsconfig.test.json",
 		"lint:commits": "commitlint --from-last-tag --to HEAD --verbose",
 		"lint:fix": "pnpm lint:eslint --fix && pnpm lint:types",

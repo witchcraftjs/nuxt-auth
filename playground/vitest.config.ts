@@ -11,7 +11,6 @@ const plugins = [
 			if (id === "bun:test") {
 				return { id: "bun:test", external: true }
 			}
-			return
 		}
 	} as any
 ]

@@ -1,7 +1,8 @@
 // esm in drizzle is borked
 // careful, this file can't use nuxt paths
 // drizzle must be able to import it alone
-import { boolean, type PgColumnBuilderBase, pgTable, type PgTableWithColumns, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import type { PgColumnBuilderBase, PgTableWithColumns } from "drizzle-orm/pg-core"
 import { relations } from "drizzle-orm/relations"
 
 /**
@@ -29,6 +30,7 @@ export const authUserFields = {
  * Builds the app's `users` table from the module's fields, with any column overridable.
  * e.g. `createAuthUserSchema({ id: uuid("id").primaryKey().default(sql`gen_random_uuid()`) })`.
  */
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function createAuthUserSchema<
 	T extends Partial<Record<"id" | keyof typeof authUserFields, PgColumnBuilderBase>> = Record<never, never>
 >(overrides: T = {} as T) {
@@ -38,6 +40,7 @@ export function createAuthUserSchema<
 	})
 }
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function createAuthSchema(users: AuthUsersTable) {
 	/**
 	 * App-owned copy of the better-auth session shape.

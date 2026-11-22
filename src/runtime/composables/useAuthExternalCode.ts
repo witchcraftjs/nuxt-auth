@@ -7,6 +7,7 @@ import {
 
 import { useAuth } from "../composables/useAuth.js"
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function useAuthExternalCode() {
 	const config = useRuntimeConfig().public.auth as any
 	const auth = useAuth()
@@ -27,8 +28,8 @@ export function useAuthExternalCode() {
 		if (redirectInterval) clearInterval(redirectInterval)
 	})
 
-	function copyToken() {
-		copyToClipboard(code.value ?? "")
+	function copyToken(): void {
+		void copyToClipboard(code.value ?? "")
 	}
 
 	return {

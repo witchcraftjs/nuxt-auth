@@ -22,7 +22,6 @@
 		{{ openAppText }}
 	</NuxtLink>
 	<WButton
-		:title="copyTitle"
 		class="
 				text-xl
 				bg-accent-100
@@ -39,6 +38,7 @@
 				hover:text-accent-500
 				break-all
 			"
+		:title="copyTitle"
 		@click="copyToken"
 	>
 		{{ accessToken }}
@@ -49,8 +49,6 @@
 <script lang="ts" setup>
 import { useAuthExternalCode } from "../composables/useAuthExternalCode.js"
 
-const { accessToken, deepLinkUrl, copyToken } = useAuthExternalCode()
-
 withDefaults(defineProps<{
 	openAppText?: string
 	promptText?: string
@@ -60,4 +58,6 @@ withDefaults(defineProps<{
 	promptText: "If you are not prompted to open the app, try clicking below or copy this token into the app:",
 	copyTitle: "Click to Copy"
 })
+
+const { accessToken, deepLinkUrl, copyToken } = useAuthExternalCode()
 </script>

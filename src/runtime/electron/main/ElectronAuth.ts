@@ -3,7 +3,8 @@ import type { BaseLogger } from "@witchcraft/nuxt-logger/types"
 import type { BrowserWindow, Cookie, CookiesSetDetails, Session } from "electron"
 
 import type { ModulePublicRuntimeConfig } from "../../../module.js"
-import { externalExpiryStorageKey, type SessionCookieOptions, userStorageKey } from "../../types.js"
+import { externalExpiryStorageKey, userStorageKey } from "../../types.js"
+import type { SessionCookieOptions } from "../../types.js"
 
 
 /**
@@ -19,74 +20,75 @@ import { externalExpiryStorageKey, type SessionCookieOptions, userStorageKey } f
  * - local-user session injection
  */
 export class ElectronAuth {
-	private scheme: string
-	private callbackPath: string
-	private publicServerUrl: string
-	private getSession: () => Session | undefined
-	private getWindow: () => BrowserWindow | undefined | null
-	private getActiveUserId: () => string | undefined
-	private sessionCookieOpts: Pick<SessionCookieOptions, "path" | "sameSite">
-	private sessionExpiresAt: number
-	private cookiePrefix: string
-	private userIdCookieName: string
-	private useSecureCookies: boolean
-	private logger: BaseLogger | undefined
-	private userSchema: StandardSchemaV1<unknown, { id: string }>
-	private onFinishLogin: ((info: { win: BrowserWindow, user: { id: string, username: string } }) => void | Promise<void>) | undefined
+	private readonly scheme: string
+	private readonly callbackPath: string
+	private readonly publicServerUrl: string
+	private readonly getSession: () => Session | undefined
+	private readonly getWindow: () => BrowserWindow | undefined | null
+	private readonly getActiveUserId: () => string | undefined
+	private readonly sessionCookieOpts: Pick<SessionCookieOptions, "path" | "sameSite">
+	private readonly sessionExpiresAt: number
+	private readonly cookiePrefix: string
+	private readonly userIdCookieName: string
+	private readonly useSecureCookies: boolean
+	private readonly logger: BaseLogger | undefined
+	private readonly userSchema: StandardSchemaV1<unknown, { id: string }>
+	private readonly onFinishLogin: ((info: { win: BrowserWindow, user: { id: string, username: string } }) => void | Promise<void>) | undefined
 	/** Sessions whose cookie changes are already watched, so a window switch does not watch twice. */
-	private watchedSessions = new WeakSet<Session>()
+	private readonly watchedSessions = new WeakSet<Session>()
 
-	constructor({
-		scheme,
-		userSchema,
-		callbackPath,
-		publicServerUrl,
-		getSession,
-		getWindow,
-		getActiveUserId,
-		sessionCookieOpts,
-		sessionExpiresAt,
-		cookiePrefix = "better-auth",
-		userIdCookieName = "userId",
-		logger,
-		onFinishLogin
-	}: {
+	constructor(
+		{
+			scheme,
+			userSchema,
+			callbackPath,
+			publicServerUrl,
+			getSession,
+			getWindow,
+			getActiveUserId,
+			sessionCookieOpts,
+			sessionExpiresAt,
+			cookiePrefix = "better-auth",
+			userIdCookieName = "userId",
+			logger,
+			onFinishLogin
+		}: {
 		/** Custom protocol scheme, from `rc.auth.deeplinkSchemes.electron`. No trailing colon. */
-		scheme: string
+			scheme: string
+			/**
+			 * Parses the user before it is written to the window, e.g. `zAuthUserStored`.
+			 * Build it from the db table so there is one source of truth for the user shape.
+			 */
+			userSchema: StandardSchemaV1<unknown, { id: string }>
+			/** Deeplink path the code page bounces to, from `rc.auth.authRoutes.deeplink`. */
+			callbackPath: string
+			/**
+			 * The better-auth server the app proxies to, e.g. `getPaths().publicServerUrl` so we know what site to store the cookies securely on.
+			 */
+			publicServerUrl: string
+			/** Returns the session the window uses, e.g. `() => ses`, undefined until the window is created. Its cookies are what the proxy sends. */
+			getSession: () => Session | undefined
+			/** Returns the window auth urls load into, e.g. `() => win`, null when none exists yet. */
+			getWindow: () => BrowserWindow | undefined | null
+			/** Returns the id of the user the app treats as active, e.g. `() => activeUserId`. */
+			getActiveUserId: () => string | undefined
+			/** From runtime config, `rc.auth.sessionCookieOpts`. Required if `rc` is not passed. */
+			sessionCookieOpts?: Pick<SessionCookieOptions, "path" | "sameSite">
+			/** From runtime config, `rc.auth.sessionExpiresAt`. Required if `rc` is not passed. */
+			sessionExpiresAt?: number
+			/** better-auth cookie prefix, from `rc.auth.cookiePrefix`. @default "better-auth" */
+			cookiePrefix?: string
+			/** Name of the cookie that records which user a window's session belongs to. @default "userId" */
+			userIdCookieName?: string
+			logger?: BaseLogger
+			/** Called after an external login is persisted, so the app can record the user (e.g. write its user dir). */
+			onFinishLogin?: (info: { win: BrowserWindow, user: { id: string, username: string } }) => void | Promise<void>
+		},
 		/**
-		 * Parses the user before it is written to the window, e.g. `zAuthUserStored`.
-		 * Build it from the db table so there is one source of truth for the user shape.
+		 * The auth runtime config, e.g. `rc.auth`. Takes precedence over the individual
+		 * options above so they do not have to be copied over one by one.
 		 */
-		userSchema: StandardSchemaV1<unknown, { id: string }>
-		/** Deeplink path the code page bounces to, from `rc.auth.authRoutes.deeplink`. */
-		callbackPath: string
-		/**
-		 * The better-auth server the app proxies to, e.g. `getPaths().publicServerUrl` so we know what site to store the cookies securely on.
-		 */
-		publicServerUrl: string
-		/** Returns the session the window uses, e.g. `() => ses`, undefined until the window is created. Its cookies are what the proxy sends. */
-		getSession: () => Session | undefined
-		/** Returns the window auth urls load into, e.g. `() => win`, null when none exists yet. */
-		getWindow: () => BrowserWindow | undefined | null
-		/** Returns the id of the user the app treats as active, e.g. `() => activeUserId`. */
-		getActiveUserId: () => string | undefined
-		/** From runtime config, `rc.auth.sessionCookieOpts`. Required if `rc` is not passed. */
-		sessionCookieOpts?: Pick<SessionCookieOptions, "path" | "sameSite">
-		/** From runtime config, `rc.auth.sessionExpiresAt`. Required if `rc` is not passed. */
-		sessionExpiresAt?: number
-		/** better-auth cookie prefix, from `rc.auth.cookiePrefix`. @default "better-auth" */
-		cookiePrefix?: string
-		/** Name of the cookie that records which user a window's session belongs to. @default "userId" */
-		userIdCookieName?: string
-		logger?: BaseLogger
-		/** Called after an external login is persisted, so the app can record the user (e.g. write its user dir). */
-		onFinishLogin?: (info: { win: BrowserWindow, user: { id: string, username: string } }) => void | Promise<void>
-	},
-	/**
-	 * The auth runtime config, e.g. `rc.auth`. Takes precedence over the individual
-	 * options above so they do not have to be copied over one by one.
-	 */
-	rc?: Pick<ModulePublicRuntimeConfig["auth"], "sessionCookieOpts" | "sessionExpiresAt" | "cookiePrefix">
+		rc?: Pick<ModulePublicRuntimeConfig["auth"], "sessionCookieOpts" | "sessionExpiresAt" | "cookiePrefix">
 	) {
 		this.scheme = scheme
 		this.userSchema = userSchema
@@ -182,9 +184,7 @@ export class ElectronAuth {
 			})
 		}
 		if (!host || (protocol !== "http:" && protocol !== "https:")) {
-			throw new Error(
-				`ElectronAuth: cannot store the session cookie for publicServerUrl "${this.publicServerUrl}". Cookies need an http(s) origin, from getPaths().publicServerUrl for example.`
-			)
+			throw new Error(`ElectronAuth: cannot store the session cookie for publicServerUrl "${this.publicServerUrl}". Cookies need an http(s) origin, from getPaths().publicServerUrl for example.`)
 		}
 		return `${protocol}//${host}/`
 	}
@@ -227,10 +227,8 @@ export class ElectronAuth {
 			expirationDate: cookieExpiry,
 			httpOnly: true
 		})
-		await win.webContents.executeJavaScript(
-			`localStorage.setItem(${JSON.stringify(userStorageKey)}, ${JSON.stringify(JSON.stringify({ ...parsedUser, type: "external" }))});`
-			+ `localStorage.setItem(${JSON.stringify(externalExpiryStorageKey)}, ${JSON.stringify(String(expiresAt))})`
-		)
+		await win.webContents.executeJavaScript(`localStorage.setItem(${JSON.stringify(userStorageKey)}, ${JSON.stringify(JSON.stringify({ ...parsedUser, type: "external" }))});`
+			+ `localStorage.setItem(${JSON.stringify(externalExpiryStorageKey)}, ${JSON.stringify(String(expiresAt))})`)
 		this._watchSessionCookies(ses)
 		this.logger?.debug({ ns: "auth:finishLogin", win: win.id })
 		const { id, username } = parsedUser as { id: string, username: string }
@@ -243,9 +241,7 @@ export class ElectronAuth {
 		if (parsedUser.id !== this.getActiveUserId()) {
 			throw new Error(`ElectronAuth: cannot save credentials for user ${parsedUser.id}, the active user is ${this.getActiveUserId()}.`)
 		}
-		await win.webContents.executeJavaScript(
-			`localStorage.setItem(${JSON.stringify(userStorageKey)}, ${JSON.stringify(JSON.stringify({ ...parsedUser, type: "local" }))})`
-		)
+		await win.webContents.executeJavaScript(`localStorage.setItem(${JSON.stringify(userStorageKey)}, ${JSON.stringify(JSON.stringify({ ...parsedUser, type: "local" }))})`)
 	}
 
 	private _parseUser(value: unknown): { id: string } {
@@ -270,9 +266,7 @@ export class ElectronAuth {
 			const win = this.getWindow()
 			if (!win) return
 			const expiresAt = cookie.expirationDate * 1000
-			void win.webContents.executeJavaScript(
-				`localStorage.setItem(${JSON.stringify(externalExpiryStorageKey)}, ${JSON.stringify(String(expiresAt))})`
-			).catch(() => undefined)
+			void win.webContents.executeJavaScript(`localStorage.setItem(${JSON.stringify(externalExpiryStorageKey)}, ${JSON.stringify(String(expiresAt))})`).catch(() => undefined)
 		})
 	}
 }

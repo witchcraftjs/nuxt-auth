@@ -2,14 +2,12 @@
 import { createAuthSchema, createAuthUserSchema } from "@witchcraft/nuxt-auth/server/utils/createAuthSchema"
 import { sql } from "drizzle-orm"
 import {
-	uuid,
+	uuid
 } from "drizzle-orm/pg-core"
 
 
 export const users = createAuthUserSchema({
-	id: uuid("id").primaryKey().unique()
-		.notNull()
-		.default(sql`gen_random_uuid()`),
+	id: uuid("id").primaryKey().unique().notNull().default(sql`gen_random_uuid()`)
 })
 
 const auth = createAuthSchema(users)

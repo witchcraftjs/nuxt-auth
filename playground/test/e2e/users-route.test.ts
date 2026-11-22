@@ -1,6 +1,6 @@
-import { expect, test } from "./fixtures.js"
-
 import { createLocalUser, mockLogin, randomUsername, registerThroughForm, waitUntilAtPath } from "../utils.js"
+
+import { expect, test } from "./fixtures.js"
 
 const someoneElsesPage = "/users/someone"
 

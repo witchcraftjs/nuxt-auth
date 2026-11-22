@@ -1,11 +1,12 @@
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 
-import { expect, type Page, test } from "./fixtures.js"
-import { mockLogin } from "./utils.js"
-
 import { localhostUrl } from "../../localhostUrl.js"
 import { logoutAndWaitForReload, readStoredUser, selectLocalUser } from "../utils.js"
+
+import { expect, test } from "./fixtures.js"
+import type { Page } from "./fixtures.js"
+import { mockLogin } from "./utils.js"
 
 const publicServerUrl = localhostUrl()
 const USERNAME = "localuser"
@@ -14,7 +15,7 @@ const USERNAME = "localuser"
 async function switchTo(page: Page, id: string, getPageFromWindow: () => Promise<Page>): Promise<Page> {
 	void page.evaluate(userId => (globalThis as any).electron.api.users.switchUserAndSoftReload(userId), id).catch((error: unknown) => {
 		// the reply can never arrive: main closes this window before it can answer
-		// eslint-disable-next-line no-console
+
 		console.warn(`[users.test] switchUserAndSoftReload reply lost: ${String(error)}`)
 	})
 	return getPageFromWindow()
@@ -24,7 +25,7 @@ async function switchTo(page: Page, id: string, getPageFromWindow: () => Promise
 async function createUser(page: Page, id: string, username: string, getPageFromWindow: () => Promise<Page>): Promise<Page> {
 	void page.evaluate(async ({ userId, name }) => (globalThis as any).electron.api.users.create({ id: userId, username: name }), { userId: id, name: username }).catch((error: unknown) => {
 		// the reply can never arrive: main closes this window before it can answer
-		// eslint-disable-next-line no-console
+
 		console.warn(`[users.test] users.create reply lost: ${String(error)}`)
 	})
 	return getPageFromWindow()

@@ -1,6 +1,6 @@
-import { expect, test } from "./fixtures.js"
-
 import { createLocalUser, mockLogin, randomUsername, waitForHydration, waitUntilAtPath } from "../utils.js"
+
+import { expect, test } from "./fixtures.js"
 
 test("signed out: public pages stay, gated pages send the visitor to log in", async ({ page }) => {
 	await page.goto("/")

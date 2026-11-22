@@ -18,13 +18,12 @@
 /**
  * @deprecated This component is deprecated and will be removed in a future version.
  */
-export default {}
 </script>
 
 <script setup lang="ts">
 import { pick } from "@alanscodelog/utils/pick"
 import WAuth from "@witchcraft/ui/components/WAuth"
-import defu from "defu"
+import { defu } from "defu"
 
 import { useRuntimeConfig } from "#app"
 import { computed, useAttrs } from "#imports"
@@ -32,19 +31,9 @@ import { computed, useAttrs } from "#imports"
 import { providerStyles as baseProviderStyles } from "../core/providerStyles.js"
 import type { ProviderStyle } from "../types.js"
 
-if (import.meta.dev) {
-	// eslint-disable-next-line no-console
-	console.warn("[nuxt-auth] <LoginProviderButtons> is deprecated and will be removed in a future version.")
-}
-
 defineOptions({
 	inheritAttrs: false
 })
-
-const rc = useRuntimeConfig()
-const config = rc.public.auth
-const enabledProviders = config.enabledProviders
-const $attrs = useAttrs()
 
 const emit = defineEmits<{
 	login: [provider: string]
@@ -55,6 +44,16 @@ const props = withDefaults(defineProps<{
 }>(), {
 	providerStyles: () => ({} as any)
 })
+
+
+if (import.meta.dev) {
+	console.warn("[nuxt-auth] <LoginProviderButtons> is deprecated and will be removed in a future version.")
+}
+
+const rc = useRuntimeConfig()
+const config = rc.public.auth
+const enabledProviders = config.enabledProviders
+const $attrs = useAttrs()
 
 const fullProviderStyles = computed(() =>
 	defu(

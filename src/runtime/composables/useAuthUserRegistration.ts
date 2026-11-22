@@ -18,6 +18,7 @@ import { defaultZodUsernameSchema, usernameValidFetchKey } from "../types.js"
  * - If wrapping handleSubmit, also remember to check `canSubmit` first.
  * - inputValid is only a visual indicator and is valid for empty inputs and when the server is validating a request. Username might still be invalid.
  */
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function useAuthUserRegistration({
 	auth = useAuth(),
 	debounce = 1000,
@@ -77,7 +78,7 @@ export function useAuthUserRegistration({
 
 	if (!redirectUrl) throw new Error("No externalCode or postRegisteredLogin route defined.")
 
-	async function handleSubmit(_event: Event) {
+	async function handleSubmit(_event: Event): Promise<void> {
 		if (!canSubmit.value) return
 		submitErrors.value = []
 		await auth.update({ username: username.value })

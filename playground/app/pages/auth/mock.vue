@@ -2,7 +2,7 @@
 <template>
 <div class="flex flex-col items-center justify-center gap-2 flex-1">
 	<ClientOnly>
-		<AuthMocker class="w-[500px]"/>
+		<AuthMocker class="w-[500px]" />
 	</ClientOnly>
 </div>
 </template>

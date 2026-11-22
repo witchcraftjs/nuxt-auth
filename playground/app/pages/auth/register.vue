@@ -1,7 +1,7 @@
 <!-- This is a server only page, do not include in external app. -->
 <template>
 <div class="min-h-screen flex flex-col items-center justify-center h-full flex-1">
-	<AuthUserRegistration :auth="useConfiguredAuth()"/>
+	<AuthUserRegistration :auth="useConfiguredAuth()" />
 </div>
 </template>
 

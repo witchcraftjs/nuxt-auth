@@ -1,18 +1,20 @@
 import { capitalize } from "@alanscodelog/utils/capitalize"
 import type { StandardSchemaV1 } from "@standard-schema/spec"
-import { betterAuth, type BetterAuthOptions } from "better-auth"
+import { betterAuth } from "better-auth"
+import type { Auth, BetterAuthOptions } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { createAuthEndpoint } from "better-auth/api"
 import { username } from "better-auth/plugins"
 import { defuArrayFn } from "defu"
+import { Buffer } from "node:buffer"
 import { z } from "zod"
 
-import type { AuthAccountsTable, AuthSessionsTable, AuthUsersTable, AuthVerificationsTable } from "./createAuthSchema.js"
-import { registerAuthInstance } from "./getBetterAuthInstance.js"
-
 import { useRuntimeConfig } from "#imports"
-
 import { devMock } from "../../plugins/server/devMock.js"
+
+import type { AuthAccountsTable, AuthSessionsTable, AuthUsersTable, AuthVerificationsTable } from "./createAuthSchema.js"
+
+import { registerAuthInstance } from "./getBetterAuthInstance.js"
 
 const MIN_AUTH_SECRET_BYTES = 32
 
@@ -57,8 +59,8 @@ export function createBetterAuth({
 	generateUser?: (() => any)
 	/** Optional logger, used for warnings such as providers skipped for missing secrets. */
 	logger?: any
-}) {
-	const usernameValidator = async (username: string) => {
+}): Auth<BetterAuthOptions> {
+	const usernameValidator = async (username: string): Promise<boolean> => {
 		try {
 			return !("issues" in await usernameSchema["~standard"].validate(username))
 		} catch {
@@ -89,7 +91,7 @@ export function createBetterAuth({
 		socialProviders[name] = { clientId: cfg.clientId, clientSecret: cfg.clientSecret }
 	}
 
-	const authSecretValue = rc.authSecret || ""
+	const authSecretValue = rc.authSecret ?? ""
 
 	// better-auth does not check at init and not to this level, and mentions it's secret env variable instead of ours
 	if (!authSecretValue) {
@@ -101,8 +103,8 @@ export function createBetterAuth({
 
 	const plugins: any[] = [
 		username({
-			minUsernameLength: minUsernameLength,
-			maxUsernameLength: maxUsernameLength,
+			minUsernameLength,
+			maxUsernameLength,
 			usernameValidator,
 			usernameNormalization: false,
 			displayUsername: false,
@@ -159,7 +161,7 @@ export function createBetterAuth({
 				verification: schema.authVerifications
 			}
 		}),
-		secret: authSecretValue || undefined,
+		secret: authSecretValue ?? undefined,
 		baseURL: appUrl,
 		trustedOrigins: [appUrl],
 		logger: logger
@@ -197,7 +199,7 @@ export function createBetterAuth({
 						if (user && "username" in user && user.username) {
 							return { data: { ...user, isRegistered: true } }
 						}
-						return
+						return undefined
 					}
 				}
 			}

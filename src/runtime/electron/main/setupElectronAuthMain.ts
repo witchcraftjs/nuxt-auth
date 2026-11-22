@@ -1,16 +1,18 @@
 import { electronClient } from "@better-auth/electron/client"
 import { storage } from "@better-auth/electron/storage"
 import type { StandardSchemaV1 } from "@standard-schema/spec"
-import { type BetterAuthClientOptions, createAuthClient } from "better-auth/client"
+import { createAuthClient } from "better-auth/client"
+import type { BetterAuthClientOptions } from "better-auth/client"
 import { defuArrayFn } from "defu"
-import { type BrowserWindow, ipcMain, type Session, shell } from "electron"
+import { ipcMain, shell } from "electron"
+import type { BrowserWindow, Session } from "electron"
 import { createHash, randomBytes } from "node:crypto"
 
-import { ElectronAuth } from "./ElectronAuth.js"
-
 import type { ModulePublicRuntimeConfig } from "../../../module.js"
+
 import type { AuthUser } from "../../types.js"
 import { exchangeSessionChannel, mockRequestAuthChannel } from "../types.js"
+import { ElectronAuth } from "./ElectronAuth.js"
 
 /** Whether the renderer asked for the mock. better-auth serializes `additionalParams` into the url as JSON. */
 // llm: i thought we stopped using this
@@ -35,6 +37,7 @@ function hasDevBypassParams(url: URL): boolean {
  *
  * Call it once, before `app.whenReady()`.
  */
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function setupElectronAuthMain(
 	rc: ModulePublicRuntimeConfig["auth"],
 	{
@@ -87,18 +90,16 @@ export function setupElectronAuthMain(
 		// better-auth checks the origin once a request carries a session cookie, and main sends none
 		fetchOptions: { headers: { origin: publicServerUrl } },
 		plugins: [
-			electronClient(
-				{
-					channelPrefix: "better-auth",
-					protocol: { scheme: rc.deeplinkSchemes.electron! },
-					callbackPath: rc.authRoutes.deeplink!,
-					cookiePrefix: rc.cookiePrefix,
-					signInURL: signInUrl,
-					storage: storage(),
-					/* Disabled because the proxy registers its own scheme with protocol.registerSchemesAsPrivileged, and electron only honours the last of those calls: a second one replaces the first, so the app's scheme loses standard and secure and its window stops being a secure context, which also removes crypto.randomUUID from the page. It's not needed anyways since our proxy means we can directly load server image urls. */
-					userImageProxy: { enabled: false }
-				}
-			)
+			electronClient({
+				channelPrefix: "better-auth",
+				protocol: { scheme: rc.deeplinkSchemes.electron! },
+				callbackPath: rc.authRoutes.deeplink!,
+				cookiePrefix: rc.cookiePrefix,
+				signInURL: signInUrl,
+				storage: storage(),
+				/* Disabled because the proxy registers its own scheme with protocol.registerSchemesAsPrivileged, and electron only honours the last of those calls: a second one replaces the first, so the app's scheme loses standard and secure and its window stops being a secure context, which also removes crypto.randomUUID from the page. It's not needed anyways since our proxy means we can directly load server image urls. */
+				userImageProxy: { enabled: false }
+			})
 		]
 	}))
 

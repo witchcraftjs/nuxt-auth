@@ -1,12 +1,13 @@
-import { localhostCerts, localhostUrl } from "./localhostUrl.js"
-
 import { genAuthSecretKeys } from "../src/runtime/build/genAuthSecretKeys.js"
+
+import { localhostCerts, localhostUrl } from "./localhostUrl.js"
 
 // the server the app talks to, baked at build time. it is always the local server here but a real app would return its own site url instead, usually gated on an environment variable for production builds
 const publicServerUrl = localhostUrl()
 
 export default defineNuxtConfig({
 	modules: [
+		"@nuxt/eslint",
 		"@witchcraft/nuxt-electron",
 		"@witchcraft/nuxt-utils",
 		"@witchcraft/ui/nuxt",
@@ -70,12 +71,17 @@ export default defineNuxtConfig({
 	},
 	typescript: {
 		tsConfig: {
-			include: ["../app-electron/**/*.ts", "../preload-types.d.ts"]
+			include: [
+				"../app-electron/**/*.ts",
+				"../db/**/*.ts",
+				"../preload-types.d.ts"
+			]
 		}
 	},
 	hooks: {
 		// https://github.com/nuxt/nuxt/issues/30481
-		["nitro:config"]: nitroConfig => {
+		// eslint-disable-next-line @typescript-eslint/naming-convention
+		"nitro:config": nitroConfig => {
 			nitroConfig.devStorage ??= {}
 			nitroConfig.devStorage.root = {
 				driver: "fs-lite",

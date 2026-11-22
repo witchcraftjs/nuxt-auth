@@ -51,6 +51,7 @@
 		"zod": "catalog:"
 	},
 	"devDependencies": {
+		"@nuxt/eslint": "catalog:",
 		"@nuxt/test-utils": "catalog:",
 		"@playwright/test": "catalog:",
 		"@witchcraft/nuxt-electron": "catalog:",

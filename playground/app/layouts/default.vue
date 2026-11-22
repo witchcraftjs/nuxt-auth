@@ -11,11 +11,11 @@
 			<NuxtLink to="/unauthed">Unauthed Only</NuxtLink>
 		</div>
 		<div class="flex gap-4">
-			<AuthSessionStatus/>
+			<AuthSessionStatus />
 		</div>
 	</div>
 	<div class="p-2 flex flex-col flex-1 justify-center items-center">
-		<NuxtPage/>
+		<NuxtPage />
 	</div>
 </WRoot>
 </template>

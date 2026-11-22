@@ -18,22 +18,23 @@ import { localOnlyUsers } from "../plugins/client/localOnlyUsers.js"
 import type { AuthUser, ExternalPlugin } from "../types.js"
 import { defaultZodUsernameSchema, externalExpiryStorageKey, fetchStateKey, userStorageKey } from "../types.js"
 
-type AuthListenerHook = (options: { scope?: "all" | "others" }) => void
+type AuthListenerHook = (options: { scope?: "all" | "others" }) => void | Promise<void>
 type AuthListenerHooks = "beforeLogout" | "beforeDelete" | "afterDelete"
 const hooks = {
 	beforeLogout: [] as AuthListenerHook[],
-	beforeDelete: [] as (({ id }: { id: string }) => void)[],
-	afterDelete: [] as (({ id }: { id: string }) => void)[]
+	beforeDelete: [] as (({ id }: { id: string }) => void | Promise<void>)[],
+	afterDelete: [] as (({ id }: { id: string }) => void | Promise<void>)[]
 }
 
-export const useAuth = ({ usernameSchema = defaultZodUsernameSchema, userSchema, clientOptions }: {
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+export function useAuth({ usernameSchema = defaultZodUsernameSchema, userSchema, clientOptions }: {
 	/** Username schema used when a local-only user checks availability locally. */
 	usernameSchema?: StandardSchemaV1<string, string>
 	/** Validates users read from storage, e.g. `zAuthUserStored`. */
 	userSchema?: StandardSchemaV1
 	/** Options passed to the better-auth client in full, merged over the module defaults with `defu`. */
 	clientOptions?: BetterAuthClientOptions
-} = {}) => {
+} = {}) {
 	const config = useRuntimeConfig().public.auth as any
 	const doFetch = useState(fetchStateKey)
 	const userData = useState(userStorageKey, () => undefined as AuthUser | undefined)
@@ -52,13 +53,13 @@ export const useAuth = ({ usernameSchema = defaultZodUsernameSchema, userSchema,
 			// this would be fine (electron proxies the requests to the app) except better auth errors on such a schema
 			// so we have to write the url for it to fetch from
 			customFetchImpl: config.publicServerUrl
-				? (input: any, init?: any) => {
-						const url = new URL(
-							typeof input === "string" ? input : input.url ?? String(input),
-							config.publicServerUrl
-						)
-						return fetch(`${url.pathname}${url.search}`, init)
-					}
+				? async (input: any, init?: any) => {
+					const url = new URL(
+						typeof input === "string" ? input : input.url ?? String(input),
+						config.publicServerUrl
+					)
+					return fetch(`${url.pathname}${url.search}`, init)
+				}
 				: undefined
 		},
 		plugins: [
@@ -91,7 +92,7 @@ export const useAuth = ({ usernameSchema = defaultZodUsernameSchema, userSchema,
 			const key = "externalApiActionsKey" in plugin ? plugin.externalApiActionsKey : undefined
 			if (typeof key !== "string") continue
 			const actions = (client as unknown as Record<string, ExternalPlugin>)[key]!
-			if (actions.isActive() === true && typeof actions.login === "function") return actions
+			if (actions.isActive() && typeof actions.login === "function") return actions
 		}
 		return undefined
 	}
@@ -166,7 +167,7 @@ export const useAuth = ({ usernameSchema = defaultZodUsernameSchema, userSchema,
 
 		const isLocal = userData.value?.type === "local"
 
-		await Promise.allSettled(hooks.beforeLogout.map(listener => listener({ scope })))
+		await Promise.allSettled(hooks.beforeLogout.map(async listener => listener({ scope })))
 
 		if (scope === "others") {
 			if (!isLocal) {
@@ -182,7 +183,7 @@ export const useAuth = ({ usernameSchema = defaultZodUsernameSchema, userSchema,
 		if (!isLocal) {
 			await (scope === "all" ? client.revokeSessions() : client.signOut())
 				.catch(() => undefined)
-				.finally(() => navigateTo(authRoutes.unauthenticated, { external: true }))
+				.finally(async () => navigateTo(authRoutes.unauthenticated, { external: true }))
 		}
 		userData.value = undefined
 		localStorage.removeItem(externalExpiryStorageKey)
@@ -220,7 +221,7 @@ export const useAuth = ({ usernameSchema = defaultZodUsernameSchema, userSchema,
 
 		setFetchUserOnNavigation()
 
-		await Promise.allSettled(hooks.beforeDelete.map(listener => listener({ id: target })))
+		await Promise.allSettled(hooks.beforeDelete.map(async listener => listener({ id: target })))
 
 		if (isLocal) {
 			assertIsOnClient("delete")
@@ -233,7 +234,7 @@ export const useAuth = ({ usernameSchema = defaultZodUsernameSchema, userSchema,
 			userData.value = undefined
 			await navigateTo(authRoutes.unauthenticated, { external: true })
 		}
-		await Promise.allSettled(hooks.afterDelete.map(listener => listener({ id: target })))
+		await Promise.allSettled(hooks.afterDelete.map(async listener => listener({ id: target })))
 	}
 
 	async function update(patch: { username?: string, name?: string, image?: string }): Promise<void> {
@@ -268,15 +269,15 @@ export const useAuth = ({ usernameSchema = defaultZodUsernameSchema, userSchema,
 
 	async function list(): Promise<AuthUser[]> {
 		assertIsOnClient("list")
-		if (external?.local) return await external.local.list()
+		if (external?.local) return external.local.list()
 		return client.localOnlyUsers.list()
 	}
 
 	function on<TKey extends AuthListenerHooks>(hook: TKey, listener: (typeof hooks)[TKey][number]): void {
-		(hooks[hook] as unknown as ((options: any) => void)[]).push(listener)
+		(hooks[hook] as unknown as ((options: any) => void | Promise<void>)[]).push(listener)
 	}
 	function off<TKey extends AuthListenerHooks>(hook: TKey, listener: (typeof hooks)[TKey][number]): void {
-		const listeners = hooks[hook] as unknown as ((options: any) => void)[]
+		const listeners = hooks[hook] as unknown as ((options: any) => void | Promise<void>)[]
 		const index = listeners.indexOf(listener)
 		if (index > -1) {
 			listeners.splice(index, 1)

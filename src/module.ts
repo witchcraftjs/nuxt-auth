@@ -10,17 +10,16 @@ import {
 	defineNuxtModule,
 	useLogger
 } from "@nuxt/kit"
+import type { NuxtPage } from "@nuxt/schema"
 import type { CookieSerializeOptions } from "cookie-es"
+
 import { defu } from "defu"
+import type { useAuth } from "./runtime/composables/useAuth.js"
 
 import type { SessionCookieOptions } from "./runtime/types"
 
 
 export type * from "./runtime/types"
-export type * from "./runtime/server/utils/createAuthSchema.js"
-import type { NuxtPage } from "@nuxt/schema"
-
-import type { useAuth } from "./runtime/composables/useAuth.js"
 
 declare global {
 }
@@ -286,7 +285,7 @@ export default defineNuxtModule<ModuleOptions>({
 		if (process.env.NODE_ENV !== "production"
 			&& (
 				!process.env.NUXT_AUTH_SECRET
-				|| (process.env.NUXT_AUTH_SECRET && process.env.NUXT_AUTH_SECRET.length === 0)
+				|| process.env.NUXT_AUTH_SECRET?.length === 0
 			)
 		) {
 			logger.warn("$NUXT_AUTH_SECRET is missing or empty. This is not recommended.")

@@ -44,21 +44,21 @@
 		</tbody>
 	</table>
 	<WSimpleInput
-		label="Name"
 		v-model="name"
+		label="Name"
 	/>
 	<WButton @click="updateName">
 		Update name
 	</WButton>
 	<WSimpleInput
+		v-model="currentPassword"
 		label="Current password"
 		type="password"
-		v-model="currentPassword"
 	/>
 	<WSimpleInput
+		v-model="newPassword"
 		label="New password"
 		type="password"
-		v-model="newPassword"
 	/>
 	<WButton @click="changePassword">
 		Change password

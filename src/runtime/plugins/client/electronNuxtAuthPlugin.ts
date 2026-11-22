@@ -7,6 +7,7 @@ import { userStorageKey } from "../../types.js"
 /**
  *{@link ExternalPlugin} for the renderer side of electron. useAuth will divert methods to it as needed when the plugin reports it is on electron.
  */
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function electronNuxtAuthPlugin() {
 	const api = !import.meta.server
 		? (window as Window & { electron?: { api: ExpectedElectronApi } }).electron?.api
@@ -60,7 +61,6 @@ export function electronNuxtAuthPlugin() {
 						for (const entry of await api!.users.list()) {
 							// a local user is created with a name, an external one gets it when they register
 							if (entry.isLocal && !entry.username) {
-								// eslint-disable-next-line no-console
 								console.error(`[nuxt-auth] local user ${entry.id} has no username, skipping it.`)
 								continue
 							}

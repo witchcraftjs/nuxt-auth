@@ -1,6 +1,7 @@
 import type { ElectronUserEntry } from "@witchcraft/nuxt-auth/electron/preload"
 import { userStorageKey } from "@witchcraft/nuxt-auth/types"
-import { app, type BrowserWindow, ipcMain, session } from "electron"
+import { app, ipcMain, session } from "electron"
+import type { BrowserWindow } from "electron"
 import { existsSync } from "node:fs"
 import fs from "node:fs/promises"
 import path from "node:path"
@@ -138,7 +139,7 @@ export function setupTestMultiUser({
 		if (!id) return
 
 		const user = await scanAndListUsers().then(users => users.find(user => user.id === id))
-		if (!user || !user.isLocal) return
+		if (!user?.isLocal) return
 
 		const hasData = await win.webContents.executeJavaScript(`localStorage.getItem(${JSON.stringify(userStorageKey)})`)
 		if (hasData) return

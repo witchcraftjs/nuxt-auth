@@ -1,5 +1,6 @@
 import { APIError, createAuthEndpoint, createAuthMiddleware } from "better-auth/api"
 import { setSessionCookie } from "better-auth/cookies"
+import { Buffer } from "node:buffer"
 import { z } from "zod"
 
 /**
@@ -11,27 +12,26 @@ function derivedUsername(id: string, maxUsernameLength: number): string {
 	return `username_${id.replace(/\W/g, "").slice(0, maxUsernameLength - "username_".length)}`
 }
 
-export function devMock(
-	{
-		generateUser,
-		authRoutes,
-		enabledProviders,
-		usernameValidator,
-		maxUsernameLength = 32,
-		transferCodeTtlMs = 1000 * 60 * 5
-	}: {
-		generateUser?: (() => any)
-		authRoutes: any
-		/** The providers the app configured, any other name is refused. */
-		enabledProviders: string[]
-		/** The app's username schema, so a bypassed user cannot pick a name the app would refuse. */
-		usernameValidator?: (username: string) => Promise<boolean>
-		/** Longest username the mock name builder emits, defaults to 32. */
-		maxUsernameLength?: number
-		/** How long a transfer code stays valid, defaults to 5 minutes. */
-		transferCodeTtlMs?: number
-	}
-) {
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+export function devMock({
+	generateUser,
+	authRoutes,
+	enabledProviders,
+	usernameValidator,
+	maxUsernameLength = 32,
+	transferCodeTtlMs = 1000 * 60 * 5
+}: {
+	generateUser?: (() => any)
+	authRoutes: any
+	/** The providers the app configured, any other name is refused. */
+	enabledProviders: string[]
+	/** The app's username schema, so a bypassed user cannot pick a name the app would refuse. */
+	usernameValidator?: (username: string) => Promise<boolean>
+	/** Longest username the mock name builder emits, defaults to 32. */
+	maxUsernameLength?: number
+	/** How long a transfer code stays valid, defaults to 5 minutes. */
+	transferCodeTtlMs?: number
+}) {
 	/** The mock stands in for a provider, so it only answers for a provider the app actually configured. */
 	function assertConfiguredProvider(provider: string | undefined): void {
 		if (provider && enabledProviders.includes(provider)) return
@@ -55,9 +55,9 @@ export function devMock(
 		username: string | undefined
 		id: string | undefined
 		devBypassRegistration: boolean
-	}) {
+	}): Promise<any> {
 		// a field the caller sent empty is the same as one it did not send
-		username ||= undefined
+		if (username === "") username = undefined
 		if (username && usernameValidator && !await usernameValidator(username)) {
 			throw new APIError("BAD_REQUEST", {
 				message: `"${username}" is not a valid username for this app.`
@@ -119,7 +119,7 @@ export function devMock(
 		state: string
 		verificationPrefix: string
 		deeplinkScheme: string
-	}) {
+	}): Promise<string> {
 		const identifier = crypto.randomUUID()
 		await ctx.context.internalAdapter.createVerificationValue({
 			identifier: `${verificationPrefix}:${identifier}`,

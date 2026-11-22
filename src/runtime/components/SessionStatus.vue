@@ -29,8 +29,8 @@
 				</span>
 			</slot>
 			<WButton
-				:unstyle="true"
 				class=""
+				:unstyle="true"
 				@click="logout()"
 			>
 				Logout
@@ -79,6 +79,14 @@ import { useAuth } from "../composables/useAuth"
 import type { AuthUser } from "../types.js"
 import { isExpiredStateKey } from "../types.js"
 
+const props = withDefaults(defineProps<{
+	/** The link to the user's profile. Links to `/users/:username` (note this is not provided by the module). */
+	usernameLink?: (user: AuthUser) => string
+}>(), {
+	usernameLink: undefined
+})
+
+
 const {
 	logout,
 	user,
@@ -87,13 +95,6 @@ const {
 	isExternal
 } = useAuth()
 
-
-const props = withDefaults(defineProps<{
-	/** The link to the user's profile. Links to `/users/:username` (note this is not provided by the module). */
-	usernameLink?: (user: AuthUser) => string
-}>(), {
-	usernameLink: undefined
-})
 
 const publicServerUrl = (useRuntimeConfig().public.auth as any).publicServerUrl as string | undefined
 

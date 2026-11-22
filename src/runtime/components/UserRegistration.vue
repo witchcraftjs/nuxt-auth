@@ -14,27 +14,27 @@
 >
 	<div class="flex flex-col items-stretch">
 		<label
-			:for="usernameId"
 			class="text-sm"
+			:for="usernameId"
 		>
 			Username
 		</label>
 		<WAsyncValidatedInput
 			:id="usernameId"
-			:errors="isDebouncing||username ===''?[]:errors"
+			v-model="username"
+			:errors="isDebouncing || username === '' ? [] : errors"
 			:status="status"
 			:status-text="statusText"
 			:can-submit="canSubmit"
 			:input-valid="isDebouncing || inputValid"
-			v-model="username"
 		/>
 	</div>
-	<slot/>
+	<slot />
 	<WButton
 		:id="submitId"
-		:disabled="!canSubmit"
 		class="w-full"
 		type="submit"
+		:disabled="!canSubmit"
 	>
 		Register
 	</WButton>
@@ -45,7 +45,6 @@
 /**
  * @deprecated This component is deprecated and will be removed in a future version.
  */
-export default {}
 </script>
 
 <script lang="ts" setup>
@@ -57,11 +56,6 @@ import { useId } from "#imports"
 import type { useAuth } from "../composables/useAuth.js"
 import { useAuthUserRegistration } from "../composables/useAuthUserRegistration.js"
 
-if (import.meta.dev) {
-	// eslint-disable-next-line no-console
-	console.warn("[nuxt-auth] <UserRegistration> is deprecated and will be removed in a future version.")
-}
-
 const props = defineProps<{
 	/** The auth instance to register against, so the app can pass one carrying its platform plugins. */
 	auth?: ReturnType<typeof useAuth>
@@ -69,6 +63,11 @@ const props = defineProps<{
 	usernameSchema?: StandardSchemaV1<string, string>
 	id?: string
 }>()
+
+
+if (import.meta.dev) {
+	console.warn("[nuxt-auth] <UserRegistration> is deprecated and will be removed in a future version.")
+}
 
 const usernameId = props.id ?? useId()
 const submitId = useId()

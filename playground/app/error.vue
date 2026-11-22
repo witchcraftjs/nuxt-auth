@@ -1,6 +1,6 @@
 <template>
 <div>
-	<NuxtUtilsErrorPage :error="error"/>
+	<NuxtUtilsErrorPage :error="error" />
 </div>
 </template>
 

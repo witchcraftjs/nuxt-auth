@@ -6,7 +6,7 @@ import { capitalize } from "@alanscodelog/utils/capitalize"
  * Also generates the authSecret key.
  */
 
-export function genAuthSecretKeys(providers: string[]) {
+export function genAuthSecretKeys(providers: string[]): Record<string, string> {
 	return {
 		authSecret: "",
 		...Object.fromEntries(providers.map(provider => [

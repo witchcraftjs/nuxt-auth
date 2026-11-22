@@ -1,8 +1,8 @@
-import { expect, test } from "./fixtures.js"
-import { mockLogin, windowUrl } from "./utils.js"
-
 import { localhostUrl } from "../../localhostUrl.js"
 import type { PlaygroundWindow } from "../../preload-types.js"
+
+import { expect, test } from "./fixtures.js"
+import { mockLogin, windowUrl } from "./utils.js"
 
 test("app opens its window", async ({ app, page }) => {
 	const url = page.url()
