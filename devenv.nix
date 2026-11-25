@@ -19,13 +19,15 @@ in
   dotenv.enable = true;
   dotenv.disableHint = true;
 
+  # keep pnpm `packageManager` field in sync with the provided devenv pnpm version (you can get it by running devenv shell -- pnpm --version)
   custom.js.nodejs.package = pkgs.nodejs_24;
+  env.PNPM_CONFIG_PM_ON_FAIL = "ignore";
   custom.js.pnpm.package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.system}.pnpm;
   custom.js.setupPlaywright = true;
   custom.js.playwrightDriverPackage = pkgs.playwright-driver;
   custom.base.loadSelfSignedCerts = true;
   custom.electron.enabled = true;
-  custom.electron.package = pkgs.unstable.electron_42-bin;
+  custom.electron.package = pkgs.unstable.electron_44-bin;
 
   # user has this set globally sometimes, it must NOT be set for things to function correctly inside devenv
   env.ELECTRON_RUN_AS_NODE = "";
