@@ -10,7 +10,7 @@ import { createHash, randomBytes } from "node:crypto"
 
 import type { ModulePublicRuntimeConfig } from "../../../module.js"
 
-import type { AuthUser } from "../../types.js"
+import type { AuthUser, AuthUserStored } from "../../types.js"
 import { exchangeSessionChannel, mockRequestAuthChannel } from "../types.js"
 import { ElectronAuth } from "./ElectronAuth.js"
 
@@ -38,7 +38,9 @@ function hasDevBypassParams(url: URL): boolean {
  * Call it once, before `app.whenReady()`.
  */
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function setupElectronAuthMain(
+export function setupElectronAuthMain<
+	TUser extends AuthUserStored = AuthUserStored
+>(
 	rc: ModulePublicRuntimeConfig["auth"],
 	{
 		publicServerUrl,
@@ -59,7 +61,7 @@ export function setupElectronAuthMain(
 		 * Parses the user before it is written to the window, e.g. `zAuthUserStored`.
 		 * Build it from the db table so there is one source of truth for the user shape.
 		 */
-		userSchema: StandardSchemaV1<unknown, { id: string }>
+		userSchema: StandardSchemaV1<unknown, TUser>
 		/** Returns the window the bridges act on, null when none exists yet. */
 		getWindow: () => BrowserWindow | null | undefined
 		/** Returns the id of the user the app treats as active, e.g. `() => activeUserId`. */
@@ -71,7 +73,7 @@ export function setupElectronAuthMain(
 		/** Called after an external login is persisted, so the app can record the user (e.g. write its user dir). */
 		onFinishLogin?: (ctx: {
 			win: BrowserWindow
-			user: { id: string, username: string | null }
+			user: TUser
 		}) => void | Promise<void>
 		/**
 		 * Enables mocking when TEST is true.
@@ -105,7 +107,7 @@ export function setupElectronAuthMain(
 
 	client.setupMain({ bridges: true, csp: false, scheme: false, getWindow })
 
-	const electronAuth = new ElectronAuth({
+	const electronAuth = new ElectronAuth<TUser>({
 		scheme: rc.deeplinkSchemes.electron!,
 		userSchema,
 		callbackPath: rc.authRoutes.deeplink!,

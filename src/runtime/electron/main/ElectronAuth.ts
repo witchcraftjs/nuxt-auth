@@ -4,7 +4,7 @@ import type { BrowserWindow, Cookie, CookiesSetDetails, Session } from "electron
 
 import type { ModulePublicRuntimeConfig } from "../../../module.js"
 import { externalExpiryStorageKey, userStorageKey } from "../../types.js"
-import type { SessionCookieOptions } from "../../types.js"
+import type { AuthUserStored, SessionCookieOptions } from "../../types.js"
 
 
 /**
@@ -19,7 +19,7 @@ import type { SessionCookieOptions } from "../../types.js"
  * - keeping the stored expiry in step when the server rolls the session
  * - local-user session injection
  */
-export class ElectronAuth {
+export class ElectronAuth<TUser extends AuthUserStored = AuthUserStored> {
 	private readonly scheme: string
 	private readonly callbackPath: string
 	private readonly publicServerUrl: string
@@ -32,8 +32,8 @@ export class ElectronAuth {
 	private readonly userIdCookieName: string
 	private readonly useSecureCookies: boolean
 	private readonly logger: BaseLogger | undefined
-	private readonly userSchema: StandardSchemaV1<unknown, { id: string }>
-	private readonly onFinishLogin: ((info: { win: BrowserWindow, user: { id: string, username: string } }) => void | Promise<void>) | undefined
+	private readonly userSchema: StandardSchemaV1<unknown, TUser>
+	private readonly onFinishLogin: ((info: { win: BrowserWindow, user: TUser }) => void | Promise<void>) | undefined
 	/** Sessions whose cookie changes are already watched, so a window switch does not watch twice. */
 	private readonly watchedSessions = new WeakSet<Session>()
 
@@ -59,7 +59,7 @@ export class ElectronAuth {
 			 * Parses the user before it is written to the window, e.g. `zAuthUserStored`.
 			 * Build it from the db table so there is one source of truth for the user shape.
 			 */
-			userSchema: StandardSchemaV1<unknown, { id: string }>
+			userSchema: StandardSchemaV1<unknown, TUser>
 			/** Deeplink path the code page bounces to, from `rc.auth.authRoutes.deeplink`. */
 			callbackPath: string
 			/**
@@ -82,7 +82,7 @@ export class ElectronAuth {
 			userIdCookieName?: string
 			logger?: BaseLogger
 			/** Called after an external login is persisted, so the app can record the user (e.g. write its user dir). */
-			onFinishLogin?: (info: { win: BrowserWindow, user: { id: string, username: string } }) => void | Promise<void>
+			onFinishLogin?: (info: { win: BrowserWindow, user: TUser }) => void | Promise<void>
 		},
 		/**
 		 * The auth runtime config, e.g. `rc.auth`. Takes precedence over the individual
@@ -231,8 +231,7 @@ export class ElectronAuth {
 			+ `localStorage.setItem(${JSON.stringify(externalExpiryStorageKey)}, ${JSON.stringify(String(expiresAt))})`)
 		this._watchSessionCookies(ses)
 		this.logger?.debug({ ns: "auth:finishLogin", win: win.id })
-		const { id, username } = parsedUser as { id: string, username: string }
-		await this.onFinishLogin?.({ win, user: { id, username } })
+		await this.onFinishLogin?.({ win, user: parsedUser })
 	}
 
 	/** Injects a local-only user into the window as the active user. */
@@ -244,7 +243,7 @@ export class ElectronAuth {
 		await win.webContents.executeJavaScript(`localStorage.setItem(${JSON.stringify(userStorageKey)}, ${JSON.stringify(JSON.stringify({ ...parsedUser, type: "local" }))})`)
 	}
 
-	private _parseUser(value: unknown): { id: string } {
+	private _parseUser(value: unknown): TUser {
 		const result = this.userSchema["~standard"].validate(value)
 		if (result instanceof Promise) throw new Error("ElectronAuth: async schemas cannot parse a user.")
 		if (result.issues) throw new Error(`ElectronAuth: invalid user, ${result.issues.map(issue => issue.message).join(", ")}`)
