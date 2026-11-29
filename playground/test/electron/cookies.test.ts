@@ -1,8 +1,10 @@
 import { expect, test } from "./fixtures.js"
 
-test("app page cannot store a cookie", async ({ app }) => {
+test("app page cannot store a cookie", async ({ app, page }) => {
 	// bundle-only: http(s) origins can store cookies, only app:// cannot
 	test.skip(process.env.TEST_ELECTRON_DEV === "1", "needs the app:// bundle window")
+	await page.waitForLoadState()
+
 	const result = await app.evaluate(async electron => {
 		const win = electron.BrowserWindow.getAllWindows()[0]
 		if (!win) return "no window"

@@ -70,7 +70,9 @@ test("window reaches server through proxy", async ({ page }) => {
 	expect(session.body).toBe("null")
 })
 
-test("main holds one window with a session", async ({ app }) => {
+test("main holds one window with a session", async ({ app, page }) => {
+	await page.waitForLoadState()
+
 	const state = await app.evaluate(async electron => {
 		const windows = electron.BrowserWindow.getAllWindows()
 		return {
