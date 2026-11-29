@@ -1,11 +1,9 @@
 import { electronClient } from "@better-auth/electron/client"
 import { storage } from "@better-auth/electron/storage"
-import type { StandardSchemaV1 } from "@standard-schema/spec"
 import { createAuthClient } from "better-auth/client"
 import type { BetterAuthClientOptions } from "better-auth/client"
 import { defuArrayFn } from "defu"
 import { ipcMain, shell } from "electron"
-import type { BrowserWindow, Session } from "electron"
 import { createHash, randomBytes } from "node:crypto"
 
 import type { ModulePublicRuntimeConfig } from "../../../module.js"
@@ -51,37 +49,22 @@ export function setupElectronAuthMain<
 		clientOptions,
 		userIdCookieName,
 		enableMockingInTestEnvs = true,
-		onFinishLogin
+		beforePersistExternalSession
 	}: {
 		/** Public server url of the better-auth server, e.g. `getPaths().publicServerUrl`. */
 		publicServerUrl: string
-		/** Returns the session the window uses, e.g. `() => ses`, undefined until the window is created. Its cookies are what the proxy sends. */
-		getSession: () => Session | undefined
-		/**
-		 * Parses the user before it is written to the window, e.g. `zAuthUserStored`.
-		 * Build it from the db table so there is one source of truth for the user shape.
-		 */
-		userSchema: StandardSchemaV1<unknown, TUser>
-		/** Returns the window the bridges act on, null when none exists yet. */
-		getWindow: () => BrowserWindow | null | undefined
-		/** Returns the id of the user the app treats as active, e.g. `() => activeUserId`. */
-		getActiveUserId: () => string | undefined
 		/** Add options to the better-auth client, deep-merged (via `defuArrayFn`) over the options built here. */
 		clientOptions?: BetterAuthClientOptions
-		/** Name of the cookie that records which user a window's session belongs to. @default "userId" */
-		userIdCookieName?: string
-		/** Called after an external login is persisted, so the app can record the user (e.g. write its user dir). */
-		onFinishLogin?: (ctx: {
-			win: BrowserWindow
-			user: TUser
-		}) => void | Promise<void>
 		/**
 		 * Enables mocking when TEST is true.
 		 *
 		 * @default true
 		 */
 		enableMockingInTestEnvs?: boolean
-	}
+	} & Pick<
+		ConstructorParameters<typeof ElectronAuth<TUser>>[0],
+		"getSession" | "userSchema" | "getWindow" | "getActiveUserId" | "userIdCookieName" | "beforePersistExternalSession"
+	>
 ) {
 	const mockSignInUrl = `${publicServerUrl}${rc.authRoutes.mockAuth}`
 	const isMocked = enableMockingInTestEnvs && process.env.TEST === "true" && !!rc.devBypassAuth
@@ -116,7 +99,7 @@ export function setupElectronAuthMain<
 		getWindow,
 		getActiveUserId,
 		userIdCookieName,
-		onFinishLogin
+		beforePersistExternalSession
 	}, rc)
 
 	// the cookie name has to match the server's, so it follows the server origin, not the build environment
@@ -144,11 +127,21 @@ export function setupElectronAuthMain<
 			updatedAt: received.updatedAt.toISOString()
 		}
 
-		await electronAuth.finishLogin(win, {
+		await electronAuth.persistExternalSession(win, {
 			user,
 			sessionToken: entry.slice(cookieName.length + 1),
 			expiresAt: new Date(data.session.expiresAt).getTime()
 		})
+
+		const targetWin = getWindow()
+		// if it's the same window we don't navigate, useAuthExternalCallback will navigate
+		// if end user decided to swap window and give window/session per user, then we need to do the navigation
+		if (targetWin && targetWin !== win) {
+			const route = received.isRegistered
+				? rc.authRoutes.postRegisteredLogin!
+				: rc.authRoutes.register!
+			await targetWin.webContents.loadURL(new URL(route, targetWin.webContents.getURL()).toString())
+		}
 	})
 
 	if (isMocked) {

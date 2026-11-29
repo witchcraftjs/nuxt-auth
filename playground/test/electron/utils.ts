@@ -12,21 +12,23 @@ export const windowUrl = "app://bundle/"
  * Main answers the provider request with the mock, and the window ends up signed in as a user that
  * has no username yet, so the app sends it to register.
  */
-export async function mockLogin(page: Page): Promise<void> {
+export async function mockLogin(page: Page, getPageFromWindow: () => Promise<Page>): Promise<Page> {
 	await page.goto(`${windowUrl}auth/login`)
 	await page.getByRole("checkbox", { name: "Dev Bypass/Mock Auth" }).click()
 	await page.getByRole("checkbox", { name: "Bypass Registration for New Users" }).click()
 	await page.getByRole("button", { name: /github/i }).click()
-	await page.waitForURL(url => new URL(url).pathname !== "/auth/login")
 
-	await expect.poll(async () => page.evaluate(async () => {
+	const signedIn = await getPageFromWindow()
+	await expect.poll(async () => signedIn.evaluate(async () => {
 		const body = await fetch("/api/auth/get-session").then(res => res.json())
 		return body?.user?.id ?? null
 	}).catch((error: Error) => {
-		// the renderer and main both load the callback page while we ask, so the document can be gone
+		// the replacement window navigates from its empty route to the post-login one
 		if (error.message.includes("Execution context was destroyed")) return null
 		throw error
 	})).not.toBeNull()
+
+	return signedIn
 }
 
 /**

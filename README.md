@@ -341,11 +341,16 @@ sequenceDiagram
 	Preload->>Main: ipc
 	Main->>Server: GET /get-session
 	Server-->>Main: { user }
-	Main->>Main: finishLogin: sets httpOnly cookies on the server origin, localStorage auth:user
-	Renderer->>Renderer: navigateTo(postRegisteredLogin), the middleware sees auth:user
+	Main->>Main: persistExternalSession: beforePersistExternalSession, cookies, localStorage auth:user
+	alt replacement window
+		Main->>Renderer: loadURL /auth/register or postRegisteredLogin, the middleware sees auth:user
+	else same window
+		Renderer->>Renderer: getSession then navigateTo, the middleware sees auth:user
+	end
 	Renderer->>Server: proxied requests carry the cookie
 ```
 
+Apps that switch windows should make the replacement window and its session current in `beforePersistExternalSession`. Main loads the final route only when the window changed. Otherwise `useAuthExternalCallback` navigates the original renderer after `exchangeSession` returns.
 
 Note that unlike better-auth's default implementation, `@witchcraft/nuxt-electron`'s proxy allows us the real cookie on the session, stored against the origin of `publicServerUrl` (your auth server), and it will be sent with proxied requests.
 

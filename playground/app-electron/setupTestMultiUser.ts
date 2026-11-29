@@ -159,5 +159,5 @@ export function setupTestMultiUser({
 		})
 	}
 
-	return { readActiveUser, restoreLocalUserSession, scanAndListUsers, recordExternalUser }
+	return { readActiveUser, restoreLocalUserSession, scanAndListUsers, recordExternalUser, persistActiveUser }
 }

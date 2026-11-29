@@ -9,26 +9,35 @@ function authedTableResult(page: Page, label: string): Locator {
 	return page.getByRole("row", { name: new RegExp(`^${label}`) }).getByRole("cell").nth(1)
 }
 
-test("mock sign-in => code redeemed => no token in address bar", async ({ page }) => {
-	await mockLogin(page)
+test("mock sign-in => code redeemed => no token in address bar", async ({ page, getPageFromWindow }) => {
+	const signedIn = await mockLogin(page, getPageFromWindow)
 
-	await expect(page).not.toHaveURL(/access_token=/)
+	await expect(signedIn).not.toHaveURL(/access_token=/)
 })
 
-test("sign-in (mocked) => user marked external, expiry matches cookie", async ({ page, getWindowCookies }) => {
-	await mockLogin(page)
+test("sign-in (mocked) => user marked external, expiry matches cookie", async ({ app, page, getPageFromWindow, getWindowCookies }) => {
+	const signedIn = await mockLogin(page, getPageFromWindow)
 
-	const stored = await readStoredUser(page)
-	const { externalExpiresAt } = await readAuthStorage(page)
-	const cookieExpiry = (await getWindowCookies(page)).find(cookie => cookie.name.endsWith(".session_token"))?.expirationDate
+	const stored = await readStoredUser(signedIn)
+	const { externalExpiresAt } = await readAuthStorage(signedIn)
+	const cookie = (await getWindowCookies(signedIn)).find(item => item.name.endsWith(".session_token"))
+	const users = await signedIn.evaluate(() => (globalThis as any).electron.api.users.list())
+	const partitionCookie = await app.evaluate((electron, { partition, name }) => {
+		return electron.session.fromPartition(partition).cookies.get({ name })
+	}, { partition: `persist:playground:${stored.id}`, name: cookie!.name })
+	const defaultCookie = await app.evaluate((electron, name) => electron.session.defaultSession.cookies.get({ name }), cookie!.name)
 
+	expect(users).toEqual([expect.objectContaining({ id: stored.id, isLocal: false })])
 	expect(stored.type).toBe("external")
+	expect(cookie).toBeTruthy()
+	expect(partitionCookie[0]?.value).toBe(cookie!.value)
+	expect(defaultCookie).toEqual([])
 	// the key holds ms, the cookie whole seconds, so they are compared at that resolution
-	expect(Math.floor(Number(externalExpiresAt) / 1000)).toBe(cookieExpiry)
+	expect(Math.floor(Number(externalExpiresAt) / 1000)).toBe(cookie?.expirationDate)
 })
 
-test("session (expired) keeps user => warns on page change => checks disagree => re-auth goes to login", async ({ page, getWindowCookies }) => {
-	await mockLogin(page)
+test("session (expired) keeps user => warns on page change => checks disagree => re-auth goes to login", async ({ page, getPageFromWindow, getWindowCookies }) => {
+	page = await mockLogin(page, getPageFromWindow)
 	await expireActiveSession(page, getWindowCookies)
 
 	// a real link to a different page, so the middleware runs. The login lands on /authed, so
@@ -55,10 +64,7 @@ test("session (expired) keeps user => warns on page change => checks disagree =>
 
 	await expect(page).toHaveURL(/\/auth\/login$/)
 
-	await page.getByRole("checkbox", { name: "Dev Bypass/Mock Auth" }).click()
-	await page.getByRole("checkbox", { name: "Bypass Registration for New Users" }).click()
-	await page.getByRole("button", { name: /github/i }).click()
-	await page.waitForURL(/\/authed$/)
+	page = await mockLogin(page, getPageFromWindow)
 
 	await page.getByRole("link", { name: "Authed Only", exact: true }).click()
 	await page.getByRole("button", { name: "Check server" }).click()
@@ -66,8 +72,8 @@ test("session (expired) keeps user => warns on page change => checks disagree =>
 	await expect(authedTableResult(page, "Check server")).toHaveText("signed in")
 })
 
-test("session (alive) + network blocked => check server fails => the app still navigates", async ({ page, blockNetwork, unblockNetwork }) => {
-	await mockLogin(page)
+test("session (alive) + network blocked => check server fails => the app still navigates", async ({ page, getPageFromWindow, blockNetwork, unblockNetwork }) => {
+	page = await mockLogin(page, getPageFromWindow)
 	await blockNetwork(page)
 
 	await page.getByRole("button", { name: "Check server" }).click()

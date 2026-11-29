@@ -37,10 +37,10 @@ test("local user sees their own page, with no server value", async ({ page, getP
 	await expect(reopened.getByText("Client user: localuser")).toBeVisible()
 })
 
-test("external user sees their own page, with no server value", async ({ page }) => {
+test("external user sees their own page, with no server value", async ({ page, getPageFromWindow }) => {
 	// bundle-only: the dev server renders the page itself, so there is always a server value
 	test.skip(process.env.TEST_ELECTRON_DEV === "1", "needs the app:// bundle window")
-	await mockLogin(page)
+	page = await mockLogin(page, getPageFromWindow)
 	const username = await page.evaluate(async () => {
 		const body = await fetch("/api/auth/get-session").then(res => res.json())
 		return body?.user?.username ?? null
@@ -53,8 +53,8 @@ test("external user sees their own page, with no server value", async ({ page })
 	await expect(page.getByText(`Client user: ${username}`)).toBeVisible()
 })
 
-test("signed in user asking for somebody else's page gets a 404", async ({ page }) => {
-	await mockLogin(page)
+test("signed in user asking for somebody else's page gets a 404", async ({ page, getPageFromWindow }) => {
+	page = await mockLogin(page, getPageFromWindow)
 
 	await page.goto(someoneElsesPage)
 	// await capture(app, page, "someone-else")

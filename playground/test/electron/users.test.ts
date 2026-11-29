@@ -104,20 +104,22 @@ test("local user made in app => signs out => signs in from picker", async ({ pag
  * The registry is keyed by id and only carries the username as a label, so renaming a user keeps
  * the entry and changes only what it is called, in the list and in the directory on disk.
  */
-test("external user => username rename => registry label and data dir follow by id", async ({ page }) => {
-	await mockLogin(page)
+test("external user => username rename => registry label and data dir follow by id", async ({ page, getPageFromWindow }) => {
+	page = await mockLogin(page, getPageFromWindow)
 
 	const before = await page.evaluate(() => (globalThis as any).electron.api.users.list())
 
 	expect(before).toEqual([expect.objectContaining({ isLocal: false, username: expect.any(String) })])
 
 	const username = "renameduser"
-	// the call the plugin makes once a username update lands. It only reopens the window when the
-	// updated user is the persisted active one, which a login does not make them
-	await page.evaluate(
+	void page.evaluate(
 		({ id, name }: { id: string, name: string }) => (globalThis as any).electron.api.users.update({ id, patch: { username: name } }),
 		{ id: before[0].id, name: username }
-	)
+	).catch((error: unknown) => {
+		// the reply can never arrive: main closes this window before it can answer
+		console.warn(`[users.test] update reply lost: ${String(error)}`)
+	})
+	page = await getPageFromWindow()
 
 	const after = await page.evaluate(() => (globalThis as any).electron.api.users.list())
 

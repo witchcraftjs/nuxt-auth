@@ -105,8 +105,8 @@ test("window can call server routes", async ({ page }) => {
  * error box. `setOffline` only affects the window's own network stack, so the session's network
  * service cancels the request instead, and nothing about the client is faked.
  */
-test("call (network blocked) => fails with a fetch error", async ({ page, blockNetwork }) => {
-	await mockLogin(page)
+test("call (network blocked) => fails with a fetch error", async ({ page, getPageFromWindow, blockNetwork }) => {
+	page = await mockLogin(page, getPageFromWindow)
 	// cancelling in the session's network service fails the proxied call without faking the
 	// client, which is as close to "the server is unreachable" as a test can get
 	await blockNetwork(page)

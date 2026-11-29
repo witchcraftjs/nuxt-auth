@@ -33,7 +33,7 @@ export class ElectronAuth<TUser extends AuthUserStored = AuthUserStored> {
 	private readonly useSecureCookies: boolean
 	private readonly logger: BaseLogger | undefined
 	private readonly userSchema: StandardSchemaV1<unknown, TUser>
-	private readonly onFinishLogin: ((info: { win: BrowserWindow, user: TUser }) => void | Promise<void>) | undefined
+	private readonly beforePersistExternalSession: ((info: { win: BrowserWindow, user: TUser }) => void | Promise<void>) | undefined
 	/** Sessions whose cookie changes are already watched, so a window switch does not watch twice. */
 	private readonly watchedSessions = new WeakSet<Session>()
 
@@ -51,7 +51,7 @@ export class ElectronAuth<TUser extends AuthUserStored = AuthUserStored> {
 			cookiePrefix = "better-auth",
 			userIdCookieName = "userId",
 			logger,
-			onFinishLogin
+			beforePersistExternalSession
 		}: {
 		/** Custom protocol scheme, from `rc.auth.deeplinkSchemes.electron`. No trailing colon. */
 			scheme: string
@@ -68,7 +68,7 @@ export class ElectronAuth<TUser extends AuthUserStored = AuthUserStored> {
 			publicServerUrl: string
 			/** Returns the session the window uses, e.g. `() => ses`, undefined until the window is created. Its cookies are what the proxy sends. */
 			getSession: () => Session | undefined
-			/** Returns the window auth urls load into, e.g. `() => win`, null when none exists yet. */
+			/** Returns the window auth flows use. It receives deeplink callbacks and is where the module writes window-local auth data, e.g. `() => win`, null when none exists yet. */
 			getWindow: () => BrowserWindow | undefined | null
 			/** Returns the id of the user the app treats as active, e.g. `() => activeUserId`. */
 			getActiveUserId: () => string | undefined
@@ -81,8 +81,13 @@ export class ElectronAuth<TUser extends AuthUserStored = AuthUserStored> {
 			/** Name of the cookie that records which user a window's session belongs to. @default "userId" */
 			userIdCookieName?: string
 			logger?: BaseLogger
-			/** Called after an external login is persisted, so the app can record the user (e.g. write its user dir). */
-			onFinishLogin?: (info: { win: BrowserWindow, user: TUser }) => void | Promise<void>
+			/**
+			 * Called after token exchange and before the external session is written.
+			 *
+			 * If the app switches windows, it must make the replacement window and its session current before returning, since `getWindow` and `getSession` are read after this runs.
+			 * If the app does not switch windows, it should record the active user here so the existing window and session stay in step.
+			 */
+			beforePersistExternalSession?: (info: { win: BrowserWindow, user: TUser }) => void | Promise<void>
 		},
 		/**
 		 * The auth runtime config, e.g. `rc.auth`. Takes precedence over the individual
@@ -109,7 +114,7 @@ export class ElectronAuth<TUser extends AuthUserStored = AuthUserStored> {
 		// better-auth names its cookies from the base url protocol, so the window's copy has to follow the same rule
 		this.useSecureCookies = new URL(publicServerUrl).protocol === "https:"
 		this.logger = logger
-		this.onFinishLogin = onFinishLogin
+		this.beforePersistExternalSession = beforePersistExternalSession
 	}
 
 	/** Electron spells `sameSite: "none"` as `"no_restriction"`. */
@@ -197,15 +202,17 @@ export class ElectronAuth<TUser extends AuthUserStored = AuthUserStored> {
 	 * folder setup, reload) after the await. No hooks, the class stays
 	 * unaware of app details.
 	 */
-	async finishLogin(win: BrowserWindow, { user, sessionToken, expiresAt = Date.now() + this.sessionExpiresAt }: {
+	async persistExternalSession(win: BrowserWindow, { user, sessionToken, expiresAt = Date.now() + this.sessionExpiresAt }: {
 		user: unknown
 		sessionToken: string
 		/** Epoch ms, written to both cookies and to the expiry key. Defaults to `sessionExpiresAt` from now. */
 		expiresAt?: number
 	}): Promise<void> {
-		const ses = this.getSession()
-		if (!ses) throw new Error("ElectronAuth: finishLogin called before the window session existed")
 		const parsedUser = this._parseUser(user)
+		await this.beforePersistExternalSession?.({ win, user: parsedUser })
+		const ses = this.getSession()
+		if (!ses) throw new Error("ElectronAuth: persistExternalSession called before the window session existed")
+		const targetWin = this.getWindow() ?? win
 		const cookieUrl = this._cookieUrl()
 		// chromium stores the expiry in whole seconds
 		const cookieExpiry = Math.floor(expiresAt / 1000)
@@ -227,11 +234,10 @@ export class ElectronAuth<TUser extends AuthUserStored = AuthUserStored> {
 			expirationDate: cookieExpiry,
 			httpOnly: true
 		})
-		await win.webContents.executeJavaScript(`localStorage.setItem(${JSON.stringify(userStorageKey)}, ${JSON.stringify(JSON.stringify({ ...parsedUser, type: "external" }))});`
+		await targetWin.webContents.executeJavaScript(`localStorage.setItem(${JSON.stringify(userStorageKey)}, ${JSON.stringify(JSON.stringify({ ...parsedUser, type: "external" }))});`
 			+ `localStorage.setItem(${JSON.stringify(externalExpiryStorageKey)}, ${JSON.stringify(String(expiresAt))})`)
 		this._watchSessionCookies(ses)
-		this.logger?.debug({ ns: "auth:finishLogin", win: win.id })
-		await this.onFinishLogin?.({ win, user: parsedUser })
+		this.logger?.debug({ ns: "auth:persistExternalSession", win: targetWin.id })
 	}
 
 	/** Injects a local-only user into the window as the active user. */

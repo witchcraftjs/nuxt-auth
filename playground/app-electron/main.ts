@@ -61,7 +61,7 @@ if (!isRegistered) {
  
 let electronAuth: ReturnType<typeof setupElectronAuthMain>["electronAuth"]
 
-const { readActiveUser, restoreLocalUserSession, scanAndListUsers, recordExternalUser } = setupTestMultiUser({
+const { readActiveUser, restoreLocalUserSession, scanAndListUsers, recordExternalUser, persistActiveUser } = setupTestMultiUser({
 	saveLocalUserSession: (win, authUser) => {
 		return electronAuth.saveLocalUserSession(win, authUser)
 	},
@@ -84,7 +84,12 @@ electronAuth = setupElectronAuthMain(rc.auth, {
 	getSession: () => ses,
 	getWindow: () => win,
 	getActiveUserId: () => activeUserId,
-	onFinishLogin: ({ user }) => recordExternalUser(user)
+	beforePersistExternalSession: async ({ win: currentWin, user }) => {
+		await recordExternalUser(user)
+		await persistActiveUser(user.id)
+		currentWin.close()
+		await createWindow()
+	}
 }).electronAuth
 
 /** One partition per user id, so each user gets their own cookies, cache and storage. */
