@@ -61,9 +61,13 @@ export const zAuthUserLocalStored = zAuthUserStoredBase.extend({
 	username: z.string()
 })
 
+/**
+ * External user that main wrote to a window. Registration happens before the deeplink opens, so it always has a username and is registered.
+ */
 export const zAuthUserExternalStored = zAuthUserStoredBase.extend({
 	type: z.optional(z.literal("external")),
-	username: z.string().nullable()
+	username: z.string(),
+	isRegistered: z.literal(true)
 })
 
 /** Any user the client holds, as it is stored, i.e. dates are ISO strings. */
